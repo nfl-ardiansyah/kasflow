@@ -16,6 +16,7 @@ local.properties
 keystore.properties
 *.apk
 *.aab
+exports/
 
 # OS
 .DS_Store
