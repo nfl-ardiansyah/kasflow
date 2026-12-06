@@ -43,28 +43,6 @@ class FinanceRepository(
         DefaultCategorySeeder.ensureSeeded(categoryDao)
     }
 
-    /**
-     * Menyelaraskan monthKey seluruh transaksi lokal terhadap aturan cutoff tanggal 24.
-     * Bersifat idempoten: hanya meng-update baris yang monthKey-nya berbeda.
-     */
-    suspend fun syncCutoffMonthKeys() {
-        val mismatchedIncomes = incomeDao.getAllRaw().mapNotNull { entity ->
-            val expected = DateUtils.epochMsToMonthKey(entity.dateEpochMs)
-            if (entity.monthKey != expected) entity.copy(monthKey = expected) else null
-        }
-        if (mismatchedIncomes.isNotEmpty()) {
-            mismatchedIncomes.forEach { incomeDao.upsert(it) }
-        }
-
-        val mismatchedExpenses = expenseDao.getAllRaw().mapNotNull { entity ->
-            val expected = DateUtils.epochMsToMonthKey(entity.dateEpochMs)
-            if (entity.monthKey != expected) entity.copy(monthKey = expected) else null
-        }
-        if (mismatchedExpenses.isNotEmpty()) {
-            mismatchedExpenses.forEach { expenseDao.upsert(it) }
-        }
-    }
-
     fun observeCategories(): Flow<List<Category>> =
         categoryDao.observeActive().map { list -> list.map { it.toDomain() } }
 
@@ -142,11 +120,15 @@ class FinanceRepository(
         description: String,
         amount: Long,
         dateEpochMs: Long,
+        targetMonthKey: String? = null,
     ): Income {
         val validSource = Validators.validateSource(source)
         val validDesc = Validators.validateDescription(description)
         val validAmount = Validators.validateAmount(amount)
-        val monthKey = DateUtils.epochMsToMonthKey(dateEpochMs)
+        val monthKey = DateUtils.resolveMonthKeyForEntry(
+            dateEpochMs = dateEpochMs,
+            activeMonthKey = targetMonthKey,
+        )
         val now = DateUtils.currentEpochMs()
         val entity = IncomeEntity(
             id = newUuid(),
@@ -168,18 +150,27 @@ class FinanceRepository(
         description: String,
         amount: Long,
         dateEpochMs: Long,
+        targetMonthKey: String? = null,
     ) {
         val existing = incomeDao.getById(id) ?: error("Pemasukan tidak ditemukan.")
         val validSource = Validators.validateSource(source)
         val validDesc = Validators.validateDescription(description)
         val validAmount = Validators.validateAmount(amount)
+        val resolvedMonthKey = if (dateEpochMs == existing.dateEpochMs) {
+            existing.monthKey
+        } else {
+            DateUtils.resolveMonthKeyForEntry(
+                dateEpochMs = dateEpochMs,
+                activeMonthKey = targetMonthKey,
+            )
+        }
         incomeDao.upsert(
             existing.copy(
                 source = validSource,
                 description = validDesc,
                 amount = validAmount,
                 dateEpochMs = dateEpochMs,
-                monthKey = DateUtils.epochMsToMonthKey(dateEpochMs),
+                monthKey = resolvedMonthKey,
                 updatedAtEpochMs = DateUtils.currentEpochMs(),
             ),
         )
@@ -196,12 +187,16 @@ class FinanceRepository(
         dateEpochMs: Long,
         status: ExpenseStatus = ExpenseStatus.DONE,
         isRecurring: Boolean = false,
+        targetMonthKey: String? = null,
     ): Expense {
         val category = categoryDao.getById(categoryId)
         require(category != null && !category.isDeleted) { "Kategori tidak ditemukan." }
         val validDesc = Validators.validateDescription(description)
         val validAmount = Validators.validateAmount(amount)
-        val monthKey = DateUtils.epochMsToMonthKey(dateEpochMs)
+        val monthKey = DateUtils.resolveMonthKeyForEntry(
+            dateEpochMs = dateEpochMs,
+            activeMonthKey = targetMonthKey,
+        )
         val now = DateUtils.currentEpochMs()
         val entity = ExpenseEntity(
             id = newUuid(),
@@ -227,19 +222,28 @@ class FinanceRepository(
         dateEpochMs: Long,
         status: ExpenseStatus,
         isRecurring: Boolean = false,
+        targetMonthKey: String? = null,
     ) {
         val existing = expenseDao.getById(id) ?: error("Pengeluaran tidak ditemukan.")
         val category = categoryDao.getById(categoryId)
         require(category != null && !category.isDeleted) { "Kategori tidak ditemukan." }
         val validDesc = Validators.validateDescription(description)
         val validAmount = Validators.validateAmount(amount)
+        val resolvedMonthKey = if (dateEpochMs == existing.dateEpochMs) {
+            existing.monthKey
+        } else {
+            DateUtils.resolveMonthKeyForEntry(
+                dateEpochMs = dateEpochMs,
+                activeMonthKey = targetMonthKey,
+            )
+        }
         expenseDao.upsert(
             existing.copy(
                 categoryId = categoryId,
                 description = validDesc,
                 amount = validAmount,
                 dateEpochMs = dateEpochMs,
-                monthKey = DateUtils.epochMsToMonthKey(dateEpochMs),
+                monthKey = resolvedMonthKey,
                 status = status.rawValue,
                 isRecurring = isRecurring,
                 updatedAtEpochMs = DateUtils.currentEpochMs(),
@@ -329,7 +333,6 @@ class FinanceRepository(
             }
         }
         DefaultCategorySeeder.ensureSeeded(categoryDao)
-        syncCutoffMonthKeys()
     }
 
     @OptIn(ExperimentalUuidApi::class)

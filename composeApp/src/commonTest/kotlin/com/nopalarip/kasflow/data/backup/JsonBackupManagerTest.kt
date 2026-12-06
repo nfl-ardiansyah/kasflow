@@ -133,4 +133,39 @@ class JsonBackupManagerTest {
         assertEquals("Kopi Lokal", merged.expenses.first { it.id == "e1" }.description)
         assertEquals(1_500_000L, merged.budgets.first().limitAmount)
     }
+
+    @Test
+    fun decode_preservesDecemberMonthKeyWhenDateEpochIsInAugust() {
+        val aug15EpochMs = 1_786_788_000_000L
+        val payload = BackupPayload(
+            schemaVersion = 1,
+            exportedAtEpochMs = aug15EpochMs,
+            incomes = listOf(
+                IncomeBackupDto(
+                    id = "inc-dec-from-aug",
+                    source = "Bonus Akhir Tahun",
+                    amount = 3_000_000L,
+                    dateEpochMs = aug15EpochMs,
+                    monthKey = "2026-12",
+                    updatedAtEpochMs = aug15EpochMs,
+                ),
+            ),
+            expenses = listOf(
+                ExpenseBackupDto(
+                    id = "exp-dec-from-aug",
+                    categoryId = "kebutuhan-dapur",
+                    description = "Rencana Desember",
+                    amount = 500_000L,
+                    dateEpochMs = aug15EpochMs,
+                    monthKey = "2026-12",
+                    status = "PLANNED",
+                    updatedAtEpochMs = aug15EpochMs,
+                ),
+            ),
+        )
+
+        val decoded = manager.decode(manager.encode(payload))
+        assertEquals("2026-12", decoded.incomes.single().toEntity().monthKey)
+        assertEquals("2026-12", decoded.expenses.single().toEntity().monthKey)
+    }
 }

@@ -42,6 +42,32 @@ class DateUtilsTest {
     }
 
     @Test
+    fun resolveMonthKeyForEntry_preservesExplicitNonCurrentMonthDespiteDifferentDate() {
+        val tz = TimeZone.UTC
+        val aug15 = LocalDateTime(2026, 8, 15, 10, 0).toInstant(tz).toEpochMilliseconds()
+        val nov25 = LocalDateTime(2026, 11, 25, 10, 0).toInstant(tz).toEpochMilliseconds()
+
+        assertEquals(
+            "2026-12",
+            DateUtils.resolveMonthKeyForEntry(
+                dateEpochMs = aug15,
+                activeMonthKey = "2026-12",
+                currentMonthKey = "2026-08",
+                timeZone = tz,
+            ),
+        )
+        assertEquals(
+            "2026-12",
+            DateUtils.resolveMonthKeyForEntry(
+                dateEpochMs = nov25,
+                activeMonthKey = "2026-11",
+                currentMonthKey = "2026-11",
+                timeZone = tz,
+            ),
+        )
+    }
+
+    @Test
     fun shiftMonthKey_handlesYearBoundaries() {
         assertEquals("2025-12", DateUtils.shiftMonthKey("2026-01", -1))
         assertEquals("2026-01", DateUtils.shiftMonthKey("2025-12", 1))

@@ -71,7 +71,6 @@ fun App(
 
     LaunchedEffect(Unit) {
         repository.ensureSeeded()
-        repository.syncCutoffMonthKeys()
     }
 
     var currentDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
@@ -283,6 +282,7 @@ fun App(
                                     amount = amount,
                                     dateEpochMs = dateEpochMs,
                                     status = status,
+                                    targetMonthKey = selectedMonthKey,
                                 )
                             } else {
                                 repository.updateExpense(
@@ -292,6 +292,7 @@ fun App(
                                     amount = amount,
                                     dateEpochMs = dateEpochMs,
                                     status = status,
+                                    targetMonthKey = selectedMonthKey,
                                 )
                             }
                         }.onSuccess {
@@ -313,6 +314,7 @@ fun App(
                                     description = description,
                                     amount = amount,
                                     dateEpochMs = dateEpochMs,
+                                    targetMonthKey = selectedMonthKey,
                                 )
                             } else {
                                 repository.updateIncome(
@@ -321,6 +323,7 @@ fun App(
                                     description = description,
                                     amount = amount,
                                     dateEpochMs = dateEpochMs,
+                                    targetMonthKey = selectedMonthKey,
                                 )
                             }
                         }.onSuccess {

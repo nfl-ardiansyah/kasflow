@@ -52,6 +52,27 @@ object DateUtils {
     }
 
     /**
+     * Menentukan monthKey untuk transaksi baru/edit:
+     * - Jika pengguna sedang berada di bulan berjalan (`activeMonthKey == currentMonthKey`),
+     *   gunakan tanggal transaksi + cutoff 24 (`epochMsToMonthKey`).
+     * - Jika pengguna sengaja membuka bulan lain di Month Picker (mis. membuka Des saat bulan Agu),
+     *   pertahankan `activeMonthKey` agar transaksi tidak tertarik ke bulan tanggal form.
+     */
+    fun resolveMonthKeyForEntry(
+        dateEpochMs: Long,
+        activeMonthKey: String? = null,
+        currentMonthKey: String = currentMonthKey(),
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): String {
+        return if (activeMonthKey != null && activeMonthKey != currentMonthKey) {
+            Validators.validateMonthKey(activeMonthKey)
+            activeMonthKey
+        } else {
+            epochMsToMonthKey(dateEpochMs, timeZone)
+        }
+    }
+
+    /**
      * Format epoch ms ke string pendek Indonesia tanpa zero-padding tanggal, e.g. "1 Mar 2026".
      */
     fun formatShortDateId(
