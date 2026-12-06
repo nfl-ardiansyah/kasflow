@@ -10,6 +10,8 @@ import kotlinx.datetime.toLocalDateTime
  * Parity dengan `remaster/src/utils/dates.js`.
  */
 object DateUtils {
+    const val BOOKKEEPING_CUTOFF_DAY: Int = 24
+
     val MONTH_NAMES_ID: List<String> = listOf(
         "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
         "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
@@ -32,12 +34,21 @@ object DateUtils {
         return "$year-$monthStr"
     }
 
+    /**
+     * Memetakan tanggal transaksi ke monthKey pembukuan ("YYYY-MM") dengan cutoff tanggal 24.
+     * Transaksi tanggal 1..24 masuk ke bulan berjalan; tanggal 25..31 masuk ke bulan berikutnya.
+     */
     fun epochMsToMonthKey(
         epochMs: Long,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): String {
         val local = Instant.fromEpochMilliseconds(epochMs).toLocalDateTime(timeZone)
-        return toMonthKey(local.year, local.monthNumber)
+        val baseMonthKey = toMonthKey(local.year, local.monthNumber)
+        return if (local.dayOfMonth > BOOKKEEPING_CUTOFF_DAY) {
+            shiftMonthKey(baseMonthKey, 1)
+        } else {
+            baseMonthKey
+        }
     }
 
     /**
@@ -58,6 +69,14 @@ object DateUtils {
     fun formatMonthLabelId(monthKey: String): String {
         val (year, month) = parseMonthKey(monthKey)
         return "${MONTH_NAMES_LONG_ID[month - 1]} $year"
+    }
+
+    /**
+     * Format "YYYY-MM" ke label bulan 3 huruf Indonesia, e.g. "Mar 2026".
+     */
+    fun formatShortMonthLabelId(monthKey: String): String {
+        val (year, month) = parseMonthKey(monthKey)
+        return "${MONTH_NAMES_ID[month - 1]} $year"
     }
 
     fun formatBackupFileName(

@@ -43,6 +43,28 @@ class FinanceRepository(
         DefaultCategorySeeder.ensureSeeded(categoryDao)
     }
 
+    /**
+     * Menyelaraskan monthKey seluruh transaksi lokal terhadap aturan cutoff tanggal 24.
+     * Bersifat idempoten: hanya meng-update baris yang monthKey-nya berbeda.
+     */
+    suspend fun syncCutoffMonthKeys() {
+        val mismatchedIncomes = incomeDao.getAllRaw().mapNotNull { entity ->
+            val expected = DateUtils.epochMsToMonthKey(entity.dateEpochMs)
+            if (entity.monthKey != expected) entity.copy(monthKey = expected) else null
+        }
+        if (mismatchedIncomes.isNotEmpty()) {
+            mismatchedIncomes.forEach { incomeDao.upsert(it) }
+        }
+
+        val mismatchedExpenses = expenseDao.getAllRaw().mapNotNull { entity ->
+            val expected = DateUtils.epochMsToMonthKey(entity.dateEpochMs)
+            if (entity.monthKey != expected) entity.copy(monthKey = expected) else null
+        }
+        if (mismatchedExpenses.isNotEmpty()) {
+            mismatchedExpenses.forEach { expenseDao.upsert(it) }
+        }
+    }
+
     fun observeCategories(): Flow<List<Category>> =
         categoryDao.observeActive().map { list -> list.map { it.toDomain() } }
 
@@ -307,6 +329,7 @@ class FinanceRepository(
             }
         }
         DefaultCategorySeeder.ensureSeeded(categoryDao)
+        syncCutoffMonthKeys()
     }
 
     @OptIn(ExperimentalUuidApi::class)

@@ -71,6 +71,7 @@ fun App(
 
     LaunchedEffect(Unit) {
         repository.ensureSeeded()
+        repository.syncCutoffMonthKeys()
     }
 
     var currentDestination by remember { mutableStateOf(AppDestination.DASHBOARD) }
@@ -134,7 +135,7 @@ fun App(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 MonthSelectorTopBar(
-                    monthLabel = DateUtils.formatMonthLabelId(selectedMonthKey),
+                    monthLabel = DateUtils.formatShortMonthLabelId(selectedMonthKey),
                     showMonthSelector = currentDestination.supportsMonthSelector,
                     onPrevMonth = {
                         selectedMonthKey = DateUtils.shiftMonthKey(selectedMonthKey, -1)

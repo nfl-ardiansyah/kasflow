@@ -24,6 +24,21 @@ class DateUtilsTest {
         assertEquals("1 Mar 2026", DateUtils.formatShortDateId(epochMs, tz))
         assertEquals("2026-03", DateUtils.epochMsToMonthKey(epochMs, tz))
         assertEquals("Maret 2026", DateUtils.formatMonthLabelId("2026-03"))
+        assertEquals("Mar 2026", DateUtils.formatShortMonthLabelId("2026-03"))
+    }
+
+    @Test
+    fun epochMsToMonthKey_appliesCutoffDay24() {
+        val tz = TimeZone.UTC
+        val day24 = LocalDateTime(2026, 11, 24, 23, 59).toInstant(tz).toEpochMilliseconds()
+        val day25 = LocalDateTime(2026, 11, 25, 0, 0).toInstant(tz).toEpochMilliseconds()
+        val dec24 = LocalDateTime(2026, 12, 24, 18, 0).toInstant(tz).toEpochMilliseconds()
+        val dec25 = LocalDateTime(2026, 12, 25, 8, 0).toInstant(tz).toEpochMilliseconds()
+
+        assertEquals("2026-11", DateUtils.epochMsToMonthKey(day24, tz))
+        assertEquals("2026-12", DateUtils.epochMsToMonthKey(day25, tz))
+        assertEquals("2026-12", DateUtils.epochMsToMonthKey(dec24, tz))
+        assertEquals("2027-01", DateUtils.epochMsToMonthKey(dec25, tz))
     }
 
     @Test

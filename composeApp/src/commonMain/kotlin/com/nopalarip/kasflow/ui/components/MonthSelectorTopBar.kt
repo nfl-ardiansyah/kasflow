@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nopalarip.kasflow.ui.theme.FinanceShapes
@@ -49,6 +51,7 @@ fun MonthSelectorTopBar(
         ) {
             if (showMonthSelector) {
                 Surface(
+                    modifier = Modifier.width(204.dp),
                     shape = FinanceShapes.pill,
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp,
@@ -60,8 +63,9 @@ fun MonthSelectorTopBar(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(FinanceSpacing.xxs),
-                        modifier = Modifier.padding(horizontal = FinanceSpacing.xxs),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = FinanceSpacing.xxs),
                     ) {
                         IconButton(
                             onClick = onPrevMonth,
@@ -81,9 +85,10 @@ fun MonthSelectorTopBar(
                             text = monthLabel,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = FinanceSpacing.xs),
+                            modifier = Modifier.weight(1f),
                         )
 
                         IconButton(
