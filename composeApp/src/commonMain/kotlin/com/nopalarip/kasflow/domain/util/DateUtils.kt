@@ -52,19 +52,17 @@ object DateUtils {
     }
 
     /**
-     * Menentukan monthKey untuk transaksi baru/edit:
-     * - Jika pengguna sedang berada di bulan berjalan (`activeMonthKey == currentMonthKey`),
-     *   gunakan tanggal transaksi + cutoff 24 (`epochMsToMonthKey`).
-     * - Jika pengguna sengaja membuka bulan lain di Month Picker (mis. membuka Des saat bulan Agu),
-     *   pertahankan `activeMonthKey` agar transaksi tidak tertarik ke bulan tanggal form.
+     * Menentukan monthKey untuk transaksi baru:
+     * - Jika pengguna sedang membuka bulan tertentu di Month Picker (`activeMonthKey != null`),
+     *   transaksi SELALU masuk ke bulan tersebut terlepas dari tanggal form (backdate/forward-date).
+     * - Jika `activeMonthKey == null`, fallback ke pemetaan tanggal + cutoff 24 (`epochMsToMonthKey`).
      */
     fun resolveMonthKeyForEntry(
         dateEpochMs: Long,
         activeMonthKey: String? = null,
-        currentMonthKey: String = currentMonthKey(),
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): String {
-        return if (activeMonthKey != null && activeMonthKey != currentMonthKey) {
+        return if (activeMonthKey != null) {
             Validators.validateMonthKey(activeMonthKey)
             activeMonthKey
         } else {

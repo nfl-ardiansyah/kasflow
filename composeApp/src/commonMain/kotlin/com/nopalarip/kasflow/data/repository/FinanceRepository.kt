@@ -160,21 +160,13 @@ class FinanceRepository(
         val validSource = Validators.validateSource(source)
         val validDesc = Validators.validateDescription(description)
         val validAmount = Validators.validateAmount(amount)
-        val resolvedMonthKey = if (dateEpochMs == existing.dateEpochMs) {
-            existing.monthKey
-        } else {
-            DateUtils.resolveMonthKeyForEntry(
-                dateEpochMs = dateEpochMs,
-                activeMonthKey = targetMonthKey,
-            )
-        }
         incomeDao.upsert(
             existing.copy(
                 source = validSource,
                 description = validDesc,
                 amount = validAmount,
                 dateEpochMs = dateEpochMs,
-                monthKey = resolvedMonthKey,
+                monthKey = existing.monthKey,
                 status = status.rawValue,
                 updatedAtEpochMs = DateUtils.currentEpochMs(),
             ),
@@ -248,21 +240,13 @@ class FinanceRepository(
         require(category != null && !category.isDeleted) { "Kategori tidak ditemukan." }
         val validDesc = Validators.validateDescription(description)
         val validAmount = Validators.validateAmount(amount)
-        val resolvedMonthKey = if (dateEpochMs == existing.dateEpochMs) {
-            existing.monthKey
-        } else {
-            DateUtils.resolveMonthKeyForEntry(
-                dateEpochMs = dateEpochMs,
-                activeMonthKey = targetMonthKey,
-            )
-        }
         expenseDao.upsert(
             existing.copy(
                 categoryId = categoryId,
                 description = validDesc,
                 amount = validAmount,
                 dateEpochMs = dateEpochMs,
-                monthKey = resolvedMonthKey,
+                monthKey = existing.monthKey,
                 status = status.rawValue,
                 isRecurring = isRecurring,
                 updatedAtEpochMs = DateUtils.currentEpochMs(),
