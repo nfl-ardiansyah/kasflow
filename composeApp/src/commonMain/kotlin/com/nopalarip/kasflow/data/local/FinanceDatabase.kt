@@ -4,6 +4,9 @@ import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
+import androidx.room.migration.Migration
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import com.nopalarip.kasflow.data.local.dao.BackupTransactionDao
 import com.nopalarip.kasflow.data.local.dao.BudgetDao
 import com.nopalarip.kasflow.data.local.dao.CategoryDao
@@ -21,7 +24,7 @@ import com.nopalarip.kasflow.data.local.entity.IncomeEntity
         ExpenseEntity::class,
         BudgetEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @ConstructedBy(FinanceDatabaseConstructor::class)
@@ -31,6 +34,16 @@ abstract class FinanceDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
     abstract fun budgetDao(): BudgetDao
     abstract fun backupTransactionDao(): BackupTransactionDao
+
+    companion object {
+        val MIGRATION_1_2: Migration = object : Migration(1, 2) {
+            override fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "ALTER TABLE incomes ADD COLUMN status TEXT NOT NULL DEFAULT 'DONE'",
+                )
+            }
+        }
+    }
 }
 
 @Suppress("NO_ACTUAL_FOR_EXPECT")

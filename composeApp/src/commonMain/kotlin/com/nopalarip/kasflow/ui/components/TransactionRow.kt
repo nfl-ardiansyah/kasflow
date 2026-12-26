@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nopalarip.kasflow.domain.model.ExpenseStatus
+import com.nopalarip.kasflow.domain.model.IncomeStatus
 import com.nopalarip.kasflow.domain.util.RupiahFormatter
 import com.nopalarip.kasflow.ui.theme.FinanceShapes
 import com.nopalarip.kasflow.ui.theme.FinanceSpacing
@@ -47,6 +48,7 @@ fun TransactionRow(
     icon: ImageVector,
     tintColor: Color,
     status: ExpenseStatus? = null,
+    incomeStatus: IncomeStatus? = null,
     onToggleStatus: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -156,8 +158,20 @@ fun TransactionRow(
                     maxLines = 1,
                 )
 
-                if (!isIncome && status != null && onToggleStatus != null) {
-                    val isDone = status == ExpenseStatus.DONE
+                val statusPair: Pair<Boolean, String>? = when {
+                    !isIncome && status != null -> {
+                        val done = status == ExpenseStatus.DONE
+                        done to if (done) "Lunas" else "Belum Lunas"
+                    }
+                    isIncome && incomeStatus != null -> {
+                        val done = incomeStatus == IncomeStatus.DONE
+                        done to if (done) "Cair" else "Belum Cair"
+                    }
+                    else -> null
+                }
+
+                if (statusPair != null && onToggleStatus != null) {
+                    val (isDone, statusLabel) = statusPair
                     val pillBg by animateColorAsState(
                         targetValue = if (isDone) {
                             FinanceTheme.colors.incomeContainer
@@ -192,7 +206,7 @@ fun TransactionRow(
                             border = pillBorder,
                         ) {
                             Text(
-                                text = if (isDone) "Lunas" else "Belum Lunas",
+                                text = statusLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = pillTextColor,
                                 modifier = Modifier.padding(

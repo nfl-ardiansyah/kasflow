@@ -14,6 +14,7 @@ actual class DatabaseFactory(private val context: Context) {
             context = appContext,
             name = dbFile.absolutePath,
         )
+            .addMigrations(FinanceDatabase.MIGRATION_1_2)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
     }

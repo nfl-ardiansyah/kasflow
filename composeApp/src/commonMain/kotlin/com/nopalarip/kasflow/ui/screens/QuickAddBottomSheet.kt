@@ -52,6 +52,7 @@ import com.nopalarip.kasflow.domain.model.Category
 import com.nopalarip.kasflow.domain.model.Expense
 import com.nopalarip.kasflow.domain.model.ExpenseStatus
 import com.nopalarip.kasflow.domain.model.Income
+import com.nopalarip.kasflow.domain.model.IncomeStatus
 import com.nopalarip.kasflow.domain.util.DateUtils
 import com.nopalarip.kasflow.domain.util.RupiahFormatter
 import com.nopalarip.kasflow.domain.util.Validators
@@ -92,6 +93,7 @@ fun QuickAddBottomSheet(
         description: String,
         amount: Long,
         dateEpochMs: Long,
+        status: IncomeStatus,
     ) -> Unit,
     onDeleteExpense: (String) -> Unit = {},
     onDeleteIncome: (String) -> Unit = {},
@@ -136,6 +138,9 @@ fun QuickAddBottomSheet(
     }
     var expenseStatus by remember(editingExpense) {
         mutableStateOf(editingExpense?.status ?: ExpenseStatus.DONE)
+    }
+    var incomeStatus by remember(editingIncome) {
+        mutableStateOf(editingIncome?.status ?: IncomeStatus.DONE)
     }
     var selectedDateEpochMs by remember(initialDateEpochMs, editingIncome, editingExpense) {
         mutableLongStateOf(
@@ -397,7 +402,24 @@ fun QuickAddBottomSheet(
                 ),
             )
 
-            if (type == QuickAddType.EXPENSE) {
+            if (type == QuickAddType.INCOME) {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = incomeStatus == IncomeStatus.DONE,
+                        onClick = { incomeStatus = IncomeStatus.DONE },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                    ) {
+                        Text(text = "Cair", style = MaterialTheme.typography.labelMedium)
+                    }
+                    SegmentedButton(
+                        selected = incomeStatus == IncomeStatus.PLANNED,
+                        onClick = { incomeStatus = IncomeStatus.PLANNED },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                    ) {
+                        Text(text = "Belum Cair", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            } else {
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     SegmentedButton(
                         selected = expenseStatus == ExpenseStatus.DONE,
@@ -443,6 +465,7 @@ fun QuickAddBottomSheet(
                             descCheck.getOrThrow(),
                             amountCheck.getOrThrow(),
                             selectedDateEpochMs,
+                            incomeStatus,
                         )
                     } else {
                         val categoryId = selectedCategoryId.ifBlank {

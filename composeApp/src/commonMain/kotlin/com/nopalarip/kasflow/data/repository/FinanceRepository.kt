@@ -23,6 +23,7 @@ import com.nopalarip.kasflow.domain.model.CategoryIcons
 import com.nopalarip.kasflow.domain.model.Expense
 import com.nopalarip.kasflow.domain.model.ExpenseStatus
 import com.nopalarip.kasflow.domain.model.Income
+import com.nopalarip.kasflow.domain.model.IncomeStatus
 import com.nopalarip.kasflow.domain.util.ColorHexUtils
 import com.nopalarip.kasflow.domain.util.DateUtils
 import com.nopalarip.kasflow.domain.util.Validators
@@ -120,6 +121,7 @@ class FinanceRepository(
         description: String,
         amount: Long,
         dateEpochMs: Long,
+        status: IncomeStatus = IncomeStatus.DONE,
         targetMonthKey: String? = null,
     ): Income {
         val validSource = Validators.validateSource(source)
@@ -137,6 +139,7 @@ class FinanceRepository(
             amount = validAmount,
             dateEpochMs = dateEpochMs,
             monthKey = monthKey,
+            status = status.rawValue,
             updatedAtEpochMs = now,
             isDeleted = false,
         )
@@ -150,6 +153,7 @@ class FinanceRepository(
         description: String,
         amount: Long,
         dateEpochMs: Long,
+        status: IncomeStatus = IncomeStatus.DONE,
         targetMonthKey: String? = null,
     ) {
         val existing = incomeDao.getById(id) ?: error("Pemasukan tidak ditemukan.")
@@ -171,8 +175,23 @@ class FinanceRepository(
                 amount = validAmount,
                 dateEpochMs = dateEpochMs,
                 monthKey = resolvedMonthKey,
+                status = status.rawValue,
                 updatedAtEpochMs = DateUtils.currentEpochMs(),
             ),
+        )
+    }
+
+    suspend fun toggleIncomeStatus(id: String) {
+        val existing = incomeDao.getById(id) ?: return
+        val next = if (IncomeStatus.fromRaw(existing.status) == IncomeStatus.DONE) {
+            IncomeStatus.PLANNED
+        } else {
+            IncomeStatus.DONE
+        }
+        incomeDao.updateStatus(
+            id = id,
+            status = next.rawValue,
+            updatedAtEpochMs = DateUtils.currentEpochMs(),
         )
     }
 

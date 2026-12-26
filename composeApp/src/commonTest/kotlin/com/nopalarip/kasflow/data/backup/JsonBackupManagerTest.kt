@@ -168,4 +168,42 @@ class JsonBackupManagerTest {
         assertEquals("2026-12", decoded.incomes.single().toEntity().monthKey)
         assertEquals("2026-12", decoded.expenses.single().toEntity().monthKey)
     }
+
+    @Test
+    fun decode_defaultsLegacyIncomeWithoutStatusToDone_andPreservesPlanned() {
+        val legacyJson = """
+            {
+              "schemaVersion": 1,
+              "exportedAtEpochMs": 1796280000000,
+              "categories": [],
+              "incomes": [
+                {
+                  "id": "inc-legacy",
+                  "source": "Gaji Lama",
+                  "description": "",
+                  "amount": 5000000,
+                  "dateEpochMs": 1796200000000,
+                  "monthKey": "2026-12",
+                  "updatedAtEpochMs": 1796200000000
+                },
+                {
+                  "id": "inc-planned",
+                  "source": "Bonus Akhir Tahun",
+                  "description": "Menunggu cair",
+                  "amount": 2000000,
+                  "dateEpochMs": 1796210000000,
+                  "monthKey": "2026-12",
+                  "status": "PLANNED",
+                  "updatedAtEpochMs": 1796210000000
+                }
+              ],
+              "expenses": [],
+              "budgets": []
+            }
+        """.trimIndent()
+
+        val decoded = manager.decode(legacyJson)
+        assertEquals("DONE", decoded.incomes.first { it.id == "inc-legacy" }.toEntity().status)
+        assertEquals("PLANNED", decoded.incomes.first { it.id == "inc-planned" }.toEntity().status)
+    }
 }

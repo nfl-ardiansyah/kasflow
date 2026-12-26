@@ -27,6 +27,9 @@ interface IncomeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(incomes: List<IncomeEntity>)
 
+    @Query("UPDATE incomes SET status = :status, updatedAtEpochMs = :updatedAtEpochMs WHERE id = :id AND isDeleted = 0")
+    suspend fun updateStatus(id: String, status: String, updatedAtEpochMs: Long)
+
     @Query("UPDATE incomes SET isDeleted = 1, updatedAtEpochMs = :updatedAtEpochMs WHERE id = :id")
     suspend fun softDelete(id: String, updatedAtEpochMs: Long)
 

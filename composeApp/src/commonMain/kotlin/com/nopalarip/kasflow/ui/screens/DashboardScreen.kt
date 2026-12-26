@@ -27,6 +27,7 @@ import com.nopalarip.kasflow.domain.model.Category
 import com.nopalarip.kasflow.domain.model.Expense
 import com.nopalarip.kasflow.domain.model.ExpenseStatus
 import com.nopalarip.kasflow.domain.model.Income
+import com.nopalarip.kasflow.domain.model.IncomeStatus
 import com.nopalarip.kasflow.domain.util.DateUtils
 import com.nopalarip.kasflow.domain.util.ReportAggregator
 import com.nopalarip.kasflow.domain.util.RupiahFormatter
@@ -61,6 +62,7 @@ fun DashboardScreen(
     incomes: List<Income>,
     expenses: List<Expense>,
     categories: List<Category>,
+    onToggleIncomeStatus: (String) -> Unit,
     onToggleExpenseStatus: (String) -> Unit,
     onEditIncome: (Income) -> Unit,
     onEditExpense: (Expense) -> Unit,
@@ -69,7 +71,13 @@ fun DashboardScreen(
 ) {
     var showFormulaInfo by remember { mutableStateOf(false) }
 
-    val actualIncome = remember(incomes) { incomes.sumOf { it.amount } }
+    val actualIncome = remember(incomes) {
+        incomes.filter { it.status == IncomeStatus.DONE }.sumOf { it.amount }
+    }
+    val projectedIncome = remember(incomes) { incomes.sumOf { it.amount } }
+    val pendingIncomeCount = remember(incomes) {
+        incomes.count { it.status == IncomeStatus.PLANNED }
+    }
     val actualExpense = remember(expenses) {
         expenses.filter { it.status == ExpenseStatus.DONE }.sumOf { it.amount }
     }
@@ -77,7 +85,7 @@ fun DashboardScreen(
     val plannedCount = remember(expenses) {
         expenses.count { it.status == ExpenseStatus.PLANNED }
     }
-    val projectedRemaining = actualIncome - projectedExpense
+    val projectedRemaining = projectedIncome - projectedExpense
     val savingsRatioPercent = remember(incomes, expenses, categories) {
         ReportAggregator.calculateSavingsRatePercent(incomes, expenses, categories)
     }
@@ -134,16 +142,20 @@ fun DashboardScreen(
                     )
                     Spacer(modifier = Modifier.height(FinanceSpacing.xxs))
                     Text(
-                        text = RupiahFormatter.formatRupiah(actualIncome),
+                        text = RupiahFormatter.formatRupiah(projectedIncome),
                         style = FinanceTheme.numbers.amountCard,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${incomes.size} transaksi",
+                        text = if (pendingIncomeCount > 0) "$pendingIncomeCount belum cair" else "Semua Cair",
                         style = MaterialTheme.typography.labelMedium,
-                        color = FinanceTheme.colors.onSurfaceMuted,
+                        color = if (pendingIncomeCount > 0) {
+                            FinanceTheme.colors.planned
+                        } else {
+                            FinanceTheme.colors.income
+                        },
                     )
                 }
 
@@ -219,6 +231,8 @@ fun DashboardScreen(
                             isIncome = true,
                             icon = Icons.Rounded.Work,
                             tintColor = FinanceTheme.colors.income,
+                            incomeStatus = inc.status,
+                            onToggleStatus = { onToggleIncomeStatus(inc.id) },
                             onClick = { onEditIncome(inc) },
                         )
                     }
@@ -258,7 +272,7 @@ fun DashboardScreen(
             },
             text = {
                 Text(
-                    text = "Saldo Aktual dihitung dari pemasukan dikurangi pengeluaran berstatus Lunas. Perkiraan Sisa Bulan Ini ikut memperhitungkan pengeluaran berstatus Belum Lunas. Rasio Tabungan dihitung dari porsi pengeluaran kategori Tabungan terhadap pemasukan.",
+                    text = "Saldo Aktual dihitung dari pemasukan berstatus Cair dikurangi pengeluaran berstatus Lunas. Perkiraan Sisa Bulan Ini ikut memperhitungkan pemasukan Belum Cair dan pengeluaran Belum Lunas. Rasio Tabungan dihitung dari porsi pengeluaran kategori Tabungan terhadap total perkiraan pemasukan.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

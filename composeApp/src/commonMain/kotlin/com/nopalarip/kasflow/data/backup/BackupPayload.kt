@@ -4,6 +4,7 @@ import com.nopalarip.kasflow.data.local.entity.BudgetEntity
 import com.nopalarip.kasflow.data.local.entity.CategoryEntity
 import com.nopalarip.kasflow.data.local.entity.ExpenseEntity
 import com.nopalarip.kasflow.data.local.entity.IncomeEntity
+import com.nopalarip.kasflow.domain.model.IncomeStatus
 import kotlinx.serialization.Serializable
 
 enum class ImportMode {
@@ -66,6 +67,7 @@ data class IncomeBackupDto(
     val amount: Long,
     val dateEpochMs: Long,
     val monthKey: String,
+    val status: String = IncomeStatus.DONE.rawValue,
     val updatedAtEpochMs: Long,
     val isDeleted: Boolean = false,
 ) {
@@ -76,6 +78,7 @@ data class IncomeBackupDto(
         amount = amount,
         dateEpochMs = dateEpochMs,
         monthKey = monthKey,
+        status = IncomeStatus.fromRaw(status).rawValue,
         updatedAtEpochMs = updatedAtEpochMs,
         isDeleted = isDeleted,
     )
@@ -88,6 +91,7 @@ data class IncomeBackupDto(
             amount = entity.amount,
             dateEpochMs = entity.dateEpochMs,
             monthKey = entity.monthKey,
+            status = IncomeStatus.fromRaw(entity.status).rawValue,
             updatedAtEpochMs = entity.updatedAtEpochMs,
             isDeleted = entity.isDeleted,
         )

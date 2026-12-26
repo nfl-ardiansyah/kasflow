@@ -206,6 +206,9 @@ fun App(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
+                val toggleIncome: (String) -> Unit = { id ->
+                    coroutineScope.launch { repository.toggleIncomeStatus(id) }
+                }
                 val toggleExpense: (String) -> Unit = { id ->
                     coroutineScope.launch { repository.toggleExpenseStatus(id) }
                 }
@@ -218,6 +221,7 @@ fun App(
                             incomes = incomes,
                             expenses = expenses,
                             categories = categories,
+                            onToggleIncomeStatus = toggleIncome,
                             onToggleExpenseStatus = toggleExpense,
                             onEditIncome = { editingIncome = it },
                             onEditExpense = { editingExpense = it },
@@ -226,6 +230,7 @@ fun App(
 
                         AppDestination.INCOME -> IncomeScreen(
                             incomes = incomes,
+                            onToggleIncomeStatus = toggleIncome,
                             onEditIncome = { editingIncome = it },
                             onOpenQuickAdd = { showQuickAdd = true },
                         )
@@ -305,7 +310,7 @@ fun App(
                         }
                     }
                 },
-                onSaveIncome = { existingId, source, description, amount, dateEpochMs ->
+                onSaveIncome = { existingId, source, description, amount, dateEpochMs, status ->
                     coroutineScope.launch {
                         runCatching {
                             if (existingId == null) {
@@ -314,6 +319,7 @@ fun App(
                                     description = description,
                                     amount = amount,
                                     dateEpochMs = dateEpochMs,
+                                    status = status,
                                     targetMonthKey = selectedMonthKey,
                                 )
                             } else {
@@ -323,6 +329,7 @@ fun App(
                                     description = description,
                                     amount = amount,
                                     dateEpochMs = dateEpochMs,
+                                    status = status,
                                     targetMonthKey = selectedMonthKey,
                                 )
                             }
